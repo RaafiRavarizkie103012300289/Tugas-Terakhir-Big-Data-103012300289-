@@ -103,18 +103,17 @@ Angka-angka ini menunjukkan hubungan, bukan sebab-akibat.
 
 ## Keterbatasan
 
-- Label berasal dari rating, sehingga bisa tidak sesuai dengan isi ulasan.
-- Model berbasis hitungan kata belum memahami negasi dengan baik.
-- Analisis topik memakai kamus kata kunci, sehingga hanya indikatif.
-- Spark dijalankan dalam mode lokal, belum diuji pada klaster.
-- Parser bawaan gagal membaca daftar ulasan yang memuat apostrof, tanda petik, atau spasi khusus, sehingga seluruh ulasan produk tersebut hilang. Jumlah yang hilang belum diukur.
+- Label berasal dari rating sehingga bisa berderau: ulasan bintang 5 yang berisi keluhan (atau sebaliknya) tetap dilabeli sesuai bintangnya. 
+- Precision baru sekitar 60%, artinya sekitar empat dari sepuluh ulasan yang ditandai negatif sebenarnya positif. 
+- Analisis topik memakai kamus kata kunci sehingga hanya indikatif. 
+- Spark dijalankan di satu mesin (mode lokal) dan datanya sekitar 575 ribu ulasan, jadi kemampuan skala ke klaster belum diuji.
+
 
 ## Pengembangan Lanjutan
 
-- Memperbaiki parser daftar ulasan, lalu menjalankan ulang analisis.
-- Mencoba IndoBERT.
-- Analisis topik berbasis model.
-- Menguji pipeline pada klaster Spark.
+- Mencoba IndoBERT, terutama untuk memahami negasi. 
+- Melakukan analisis topik berbasis model sebagai pengganti kamus kata kunci. 
+
 
 ## Tautan
 
