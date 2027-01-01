@@ -1,121 +1,138 @@
 # Analisis Sentimen Ulasan Produk Tokopedia dengan Apache Spark
 
-Model machine learning untuk mengenali **ulasan negatif** di Tokopedia dan menemukan pola perilaku pelanggan. Seluruh data diolah dengan Apache Spark.
+Mengenali ulasan negatif di Tokopedia secara otomatis dan menemukan pola perilaku pelanggan memakai **Apache Spark** dan machine learning. Datanya 574.578 ulasan mentah (November 2017 sampai November 2025); ulasan negatif hanya 2,7% dari data berlabel.
 
-Tugas Besar mata kuliah **Artificial Intelligence dan Big Data**, Program Studi Informatika, Fakultas Informatika.
-**Raafi Ravarizkie** (103012300289)
+Tugas Besar mata kuliah Artificial Intelligence dan Big Data.
 
-## Ringkasan
+## Pratinjau
 
-| | |
-|---|---|
-| Data | 574.578 ulasan mentah, November 2017 sampai November 2025 |
-| Tantangan | Ulasan negatif hanya 2,7% dari data berlabel |
-| Model terbaik | Linear SVM (F1 negatif 0,653, PR-AUC 0,664) |
-| Hasil utama | 72% ulasan negatif tertangkap, dengan precision 60% |
+**Contoh output** (peluang sebuah ulasan bernada negatif, model Logistic Regression):
 
-## Dataset
-
-[Tokopedia Product and Review Dataset](https://www.kaggle.com/datasets/musabiam/tokopedia-product-and-review-dataset) dari Kaggle (CSV, 361,7 MB, 25 kolom). Dataset diunduh otomatis oleh notebook, sehingga tidak disimpan di repositori ini.
-
-| Tahap | Jumlah ulasan |
+| Ulasan | Peluang negatif |
 |---|---:|
-| Mentah | 574.578 |
-| Valid | 484.040 |
-| Tanpa duplikat | 387.109 |
-| Berlabel (tanpa bintang 3) | 378.965 |
-| Unik, label konsisten | 313.802 |
+| Barang bagus banget, pengiriman cepat, packing rapi. Makasih seller | 0,002 |
+| Brg rusak pas sampai, penjual gak mau tanggung jawab | 0,926 |
+| Warna beda sama foto, kecewa bgt | 0,916 |
+| Tidak mengecewakan, sesuai harga | 0,468 |
 
-Label dibuat dari rating: bintang 1-2 **negatif**, bintang 4-5 **positif**, dan bintang 3 netral (tidak dipakai melatih).
+Contoh terakhir sebenarnya positif. Model belum memahami negasi sepenuhnya.
 
-## Alur Kerja
+**Perbandingan model pada data uji**
 
-```mermaid
-flowchart LR
-    A["Dataset Kaggle"] --> B["Parse dan explode"]
-    B --> C["Cleaning dan normalisasi"]
-    C --> D["Pelabelan"]
-    D --> E["TF-IDF unigram + bigram"]
-    E --> F["Naive Bayes, Logistic Regression, Linear SVM"]
-    F --> G["Evaluasi dan insight"]
-```
+![Perbandingan kinerja Naive Bayes, Logistic Regression, dan Linear SVM](assets/perbandingan-model.png)
 
-- **Spark SQL dan DataFrame** untuk membaca, mengurai, membersihkan, dan mengagregasi data.
-- **Spark ML Pipeline** untuk pembentukan fitur dan pelatihan model.
-- **Tanpa Python UDF** dalam pengolahan teks.
+**Confusion matrix Linear SVM** (47.282 ulasan uji)
 
-Data pemodelan dibagi 70% latih, 15% validasi, dan 15% uji (seed 42). Hyperparameter dan ambang keputusan dipilih pada data validasi. Bobot kelas dipakai untuk menangani data yang tidak seimbang.
+![Confusion matrix Linear SVM](assets/confusion-matrix.png)
 
-## Cara Menjalankan
+**Kata yang paling berpengaruh** (Logistic Regression)
 
-Berkas utama: `Analisis_Sentimen_Ulasan_Produk_Tokopedia_dengan_Apache.ipynb`
+![Kata yang mendorong prediksi negatif dan positif](assets/kata-berpengaruh.png)
 
-### Google Colab (disarankan)
+**Tren ulasan negatif per bulan**
 
-1. Unduh notebook dari repositori ini, lalu unggah ke [Google Colab](https://colab.research.google.com/).
-2. Pilih **Runtime > Run all**.
+![Persentase ulasan negatif per bulan](assets/tren-bulanan.png)
+
+Sekitar 0,55% pada 2018, sekitar 2% pada 2021-2024, dan 3,65% pada 2025.
+
+## Fitur Utama
+
+- Klasifikasi sentimen positif dan negatif dengan Naive Bayes, Logistic Regression, dan Linear SVM.
+- Normalisasi teks bahasa Indonesia, termasuk singkatan seperti `gak`, `brg`, dan `bgt`.
+- Fitur TF-IDF unigram dan bigram.
+- Analisis keluhan menurut panjang ulasan, harga, kategori, produk, waktu, dan topik. Contohnya, ulasan lebih dari 25 kata negatif 9,5%, dibanding 1,7% pada ulasan 1-3 kata.
+- Model terbaik, Linear SVM, menemukan 72% ulasan negatif dengan precision 60% (F1 0,653).
+
+## Tech Stack
+
+| Kebutuhan | Alat |
+|---|---|
+| Pemrosesan data | Apache Spark (PySpark), Spark SQL |
+| Machine learning | Spark MLlib |
+| Evaluasi | scikit-learn |
+| Visualisasi | Matplotlib |
+| Pendukung | pandas, NumPy, kagglehub |
+| Lingkungan | Python 3, Jupyter atau Google Colab |
+
+## Instalasi dan Cara Menjalankan
+
+### Prasyarat
+
+- Python 3
+- Java 17 atau lebih baru
+- Git
 
 ### Komputer lokal
 
-Kebutuhan: Python 3, Java 17 atau lebih baru, dan Jupyter.
-
 ```bash
+git clone https://github.com/RaafiRavarizkie103012300289/Tugas-Terakhir-Big-Data-103012300289-.git
+cd Tugas-Terakhir-Big-Data-103012300289-
+
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+
 pip install pyspark kagglehub pandas numpy matplotlib scikit-learn jupyter
-jupyter notebook
+
+jupyter notebook "Analisis_Sentimen_Ulasan_Produk_Tokopedia_dengan_Apache_(1).ipynb"
 ```
 
-Buka notebook, lalu jalankan semua sel. Memori driver Spark diatur 8 GB; sesuaikan `spark.driver.memory` bila perlu.
+Setelah notebook terbuka, jalankan semua sel.
 
-Untuk memakai dataset yang sudah diunduh, isi variabel lingkungan `DATA_DIR` sebelum membuka Jupyter:
+### Google Colab
+
+Unggah berkas `.ipynb` ke [Google Colab](https://colab.research.google.com/), lalu pilih **Runtime > Run all**.
+
+## Contoh Penggunaan
+
+Untuk mencoba ulasan sendiri, ubah daftar `contoh` pada sel demonstrasi, lalu jalankan ulang sel tersebut setelah model selesai dilatih:
+
+```python
+contoh = [
+    "Barangnya sesuai foto, pengiriman cepat",
+    "Baru dipakai sehari sudah rusak, kecewa",
+]
+```
+
+## Konfigurasi
+
+Dataset diunduh otomatis dari Kaggle. Untuk memakai dataset yang sudah ada di komputer, atur variabel lingkungan `DATA_DIR` sebelum membuka Jupyter:
 
 ```bash
-export DATA_DIR=/path/ke/folder/dataset    # Linux atau macOS
-set DATA_DIR=C:\path\ke\folder\dataset     # Windows (Command Prompt)
+export DATA_DIR=/path/ke/folder/dataset      # Linux atau macOS
+$env:DATA_DIR="C:\path\ke\folder\dataset"    # Windows PowerShell
 ```
 
-Grafik hasil analisis tersimpan di folder `hasil/`.
+Pengaturan lain ada di dalam notebook:
 
-## Hasil
+| Pengaturan | Nilai bawaan | Fungsi |
+|---|---|---|
+| `master` | `local[*]` | Mode lokal, memakai semua inti prosesor |
+| `spark.driver.memory` | `8g` | Memori untuk Spark |
+| `spark.sql.shuffle.partitions` | `32` | Jumlah partisi saat shuffle |
+| `MODEL_ROWS` | `500_000` | Batas jumlah ulasan untuk pemodelan |
+| `SEED` | `42` | Seed pembagian data |
+| `OUT` | `hasil` | Folder penyimpanan grafik |
 
-### Kinerja model pada data uji (47.282 ulasan)
+## Kontribusi
 
-| Metrik | Naive Bayes | Logistic Regression | Linear SVM |
-|---|---:|---:|---:|
-| Precision negatif | 0,604 | 0,560 | 0,598 |
-| Recall negatif | 0,678 | 0,675 | **0,719** |
-| F1 negatif | 0,639 | 0,612 | **0,653** |
-| ROC-AUC | 0,977 | 0,974 | **0,978** |
-| PR-AUC | 0,656 | 0,632 | **0,664** |
-
-Selisih antarmodel kecil dan berasal dari satu kali pembagian data.
-
-### Pola perilaku pelanggan
-
-Persentase ulasan negatif, dibandingkan dengan rata-rata 2,7%:
-
-- **Panjang ulasan:** 9,5% pada ulasan lebih dari 25 kata, dan 1,7% pada ulasan 1-3 kata.
-- **Harga:** 3,8% pada produk di bawah Rp25 ribu, dan 2,0% pada produk Rp500 ribu ke atas.
-- **Kategori:** 5,3% pada alat tulis kantor, dan 1,1% pada komputer dan laptop.
-- **Produk:** satu produk pewarna pakaian mencapai 14,9%.
-- **Waktu:** 0,55% pada 2018, sekitar 2% pada 2021-2024, dan 3,65% pada 2025.
-
-Angka-angka ini menunjukkan hubungan, bukan sebab-akibat.
-
-## Keterbatasan
-
-- Label berasal dari rating sehingga bisa berderau: ulasan bintang 5 yang berisi keluhan (atau sebaliknya) tetap dilabeli sesuai bintangnya. 
-- Precision baru sekitar 60%, artinya sekitar empat dari sepuluh ulasan yang ditandai negatif sebenarnya positif. 
-- Analisis topik memakai kamus kata kunci sehingga hanya indikatif. 
-- Spark dijalankan di satu mesin (mode lokal) dan datanya sekitar 575 ribu ulasan, jadi kemampuan skala ke klaster belum diuji.
-
+Proyek ini adalah karya individu. Seluruhnya dikerjakan oleh **Raafi Ravarizkie** (103012300289):
+- Pengolahan dan pembersihan data dengan Apache Spark.
+- Pelatihan dan evaluasi model.
+- Analisis pola perilaku dan visualisasi.
+- Dokumentasi: laporan, slide, dan video penjelasan.
 
 ## Pengembangan Lanjutan
 
-- Mencoba IndoBERT, terutama untuk memahami negasi. 
-- Melakukan analisis topik berbasis model sebagai pengganti kamus kata kunci. 
+- Mencoba IndoBERT.
+- Analisis topik berbasis model.
+- Menguji pipeline pada klaster Spark.
 
+## Kontak
+
+**Raafi Ravarizkie** (103012300289), Program Studi Informatika, Fakultas Informatika
+GitHub: [@RaafiRavarizkie103012300289](https://github.com/RaafiRavarizkie103012300289)
 
 ## Tautan
 
-- [Video penjelasan proyek](https://drive.google.com/file/d/1FM7vbt0ye5q7-6-X3M3gC97DnBZeCju_/view?usp=sharing)
+- [Video penjelasan proyek](https://drive.google.com/file/d/1Kle8tyTkwOJ_l6hZ2puYZYiSfhwYPqE4/view?usp=drive_link)
 - [Dataset di Kaggle](https://www.kaggle.com/datasets/musabiam/tokopedia-product-and-review-dataset)
